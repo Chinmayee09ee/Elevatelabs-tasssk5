@@ -1,0 +1,358 @@
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.Scanner;
+import java.text.DecimalFormat;
+
+// Base Account class demonstrating encapsulation
+class Account {
+    protected String accountNumber;
+    protected String accountHolder;
+    protected double balance;
+    protected ArrayList<String> transactionHistory;
+    protected static int accountCounter = 1000; // Static variable for account numbering
+    
+    // Constructor - demonstrates constructor usage
+    public Account(String accountHolder, double initialBalance) {
+        this.accountNumber = "ACC" + (++accountCounter);
+        this.accountHolder = accountHolder;
+        this.balance = initialBalance;
+        this.transactionHistory = new ArrayList<>();
+        addTransaction("Account created with initial balance: $" + formatAmount(initialBalance));
+    }
+    
+    // Constructor overloading - demonstrates constructor overloading concept
+    public Account(String accountHolder) {
+        this(accountHolder, 0.0); // Calls the main constructor with default balance
+    }
+    
+    // Method to format currency amounts
+    protected String formatAmount(double amount) {
+        DecimalFormat df = new DecimalFormat("#,##0.00");
+        return df.format(amount);
+    }
+    
+    // Method to add transaction to history
+    protected void addTransaction(String transaction) {
+        String timestamp = new Date().toString();
+        transactionHistory.add("[" + timestamp + "] " + transaction);
+    }
+    
+    // Deposit method
+    public void deposit(double amount) {
+        if (amount <= 0) {
+            System.out.println("❌ Error: Deposit amount must be positive!");
+            return;
+        }
+        
+        balance += amount;
+        addTransaction("DEPOSIT: +$" + formatAmount(amount) + " | Balance: $" + formatAmount(balance));
+        System.out.println("✅ Successfully deposited $" + formatAmount(amount));
+        System.out.println("💰 New balance: $" + formatAmount(balance));
+    }
+    
+    // Withdraw method
+    public void withdraw(double amount) {
+        if (amount <= 0) {
+            System.out.println("❌ Error: Withdrawal amount must be positive!");
+            return;
+        }
+        
+        if (amount > balance) {
+            System.out.println("❌ Error: Insufficient funds!");
+            System.out.println("💰 Available balance: $" + formatAmount(balance));
+            addTransaction("FAILED WITHDRAWAL: -$" + formatAmount(amount) + " | Reason: Insufficient funds");
+            return;
+        }
+        
+        balance -= amount;
+        addTransaction("WITHDRAWAL: -$" + formatAmount(amount) + " | Balance: $" + formatAmount(balance));
+        System.out.println("✅ Successfully withdrew $" + formatAmount(amount));
+        System.out.println("💰 New balance: $" + formatAmount(balance));
+    }
+    
+    // Method to check balance
+    public double getBalance() {
+        return balance;
+    }
+    
+    // Method to display account info
+    public void displayAccountInfo() {
+        System.out.println("\n🏦 ACCOUNT INFORMATION");
+        System.out.println("========================");
+        System.out.println("Account Number: " + accountNumber);
+        System.out.println("Account Holder: " + accountHolder);
+        System.out.println("Current Balance: $" + formatAmount(balance));
+    }
+    
+    // Method to display transaction history
+    public void displayTransactionHistory() {
+        System.out.println("\n📜 TRANSACTION HISTORY for " + accountHolder);
+        System.out.println("=================================");
+        if (transactionHistory.isEmpty()) {
+            System.out.println("No transactions found.");
+        } else {
+            for (String transaction : transactionHistory) {
+                System.out.println(transaction);
+            }
+        }
+    }
+    
+    // Method demonstrating the use of 'this' keyword
+    public void updateAccountHolder(String accountHolder) {
+        this.accountHolder = accountHolder; // 'this' distinguishes instance variable from parameter
+        addTransaction("Account holder name updated to: " + this.accountHolder);
+        System.out.println("✅ Account holder updated to: " + this.accountHolder);
+    }
+}
+
+// SavingsAccount class demonstrating inheritance
+class SavingsAccount extends Account {
+    private double interestRate;
+    private double minimumBalance;
+    
+    // Constructor demonstrating inheritance
+    public SavingsAccount(String accountHolder, double initialBalance, double interestRate) {
+        super(accountHolder, initialBalance); // Calling parent constructor
+        this.interestRate = interestRate;
+        this.minimumBalance = 500.0;
+        addTransaction("Savings account created with interest rate: " + (interestRate * 100) + "%");
+    }
+    
+    // Method overriding - overriding the withdraw method
+    @Override
+    public void withdraw(double amount) {
+        if (amount <= 0) {
+            System.out.println("❌ Error: Withdrawal amount must be positive!");
+            return;
+        }
+        
+        if ((balance - amount) < minimumBalance) {
+            System.out.println("❌ Error: Withdrawal denied!");
+            System.out.println("💰 Minimum balance of $" + formatAmount(minimumBalance) + " must be maintained.");
+            System.out.println("💰 Available for withdrawal: $" + formatAmount(balance - minimumBalance));
+            addTransaction("FAILED WITHDRAWAL: -$" + formatAmount(amount) + " | Reason: Below minimum balance");
+            return;
+        }
+        
+        // Call parent method if conditions are met
+        super.withdraw(amount);
+    }
+    
+    // Method to calculate and add interest
+    public void addInterest() {
+        double interest = balance * interestRate;
+        balance += interest;
+        addTransaction("INTEREST CREDITED: +$" + formatAmount(interest) + " | Balance: $" + formatAmount(balance));
+        System.out.println("✅ Interest of $" + formatAmount(interest) + " added to account");
+        System.out.println("💰 New balance: $" + formatAmount(balance));
+    }
+    
+    // Method overloading - demonstrate method overloading
+    public void addInterest(double customRate) {
+        double interest = balance * customRate;
+        balance += interest;
+        addTransaction("SPECIAL INTEREST CREDITED: +$" + formatAmount(interest) + " at " + (customRate * 100) + "% | Balance: $" + formatAmount(balance));
+        System.out.println("✅ Special interest of $" + formatAmount(interest) + " added to account");
+        System.out.println("💰 New balance: $" + formatAmount(balance));
+    }
+    
+    // Method to display savings account specific info
+    @Override
+    public void displayAccountInfo() {
+        super.displayAccountInfo(); // Runtime polymorphism
+        System.out.println("Account Type: Savings Account");
+        System.out.println("Interest Rate: " + (interestRate * 100) + "% per month");
+        System.out.println("Minimum Balance: $" + formatAmount(minimumBalance));
+    }
+}
+
+// CheckingAccount class demonstrating inheritance
+class CheckingAccount extends Account {
+    private double overdraftLimit;
+    
+    public CheckingAccount(String accountHolder, double initialBalance, double overdraftLimit) {
+        super(accountHolder, initialBalance);
+        this.overdraftLimit = overdraftLimit;
+        addTransaction("Checking account created with overdraft limit: $" + formatAmount(overdraftLimit));
+    }
+    
+    // Method overriding
+    @Override
+    public void withdraw(double amount) {
+        if (amount <= 0) {
+            System.out.println("❌ Error: Withdrawal amount must be positive!");
+            return;
+        }
+        
+        if (amount > (balance + overdraftLimit)) {
+            System.out.println("❌ Error: Withdrawal exceeds overdraft limit!");
+            System.out.println("💰 Available funds: $" + formatAmount(balance + overdraftLimit));
+            addTransaction("FAILED WITHDRAWAL: -$" + formatAmount(amount) + " | Reason: Exceeds overdraft limit");
+            return;
+        }
+        
+        balance -= amount;
+        addTransaction("WITHDRAWAL: -$" + formatAmount(amount) + " | Balance: $" + formatAmount(balance));
+        System.out.println("✅ Successfully withdrew $" + formatAmount(amount));
+        System.out.println("💰 New balance: $" + formatAmount(balance));
+        
+        if (balance < 0) {
+            System.out.println("⚠️  Warning: Account is overdrawn by $" + formatAmount(Math.abs(balance)));
+        }
+    }
+    
+    @Override
+    public void displayAccountInfo() {
+        super.displayAccountInfo();
+        System.out.println("Account Type: Checking Account");
+        System.out.println("Overdraft Limit: $" + formatAmount(overdraftLimit));
+        if (balance < 0) {
+            System.out.println("⚠️  Overdrawn Amount: $" + formatAmount(Math.abs(balance)));
+        }
+    }
+}
+
+// Main class demonstrating object instantiation and polymorphism
+public class BankAccountSimulation {
+    
+    // Static method demonstrating static methods cannot be overridden
+    public static void displayWelcomeMessage() {
+        System.out.println("\n🏦 WELCOME TO ELEVATE LABS BANK SIMULATION");
+        System.out.println("===========================================");
+        System.out.println("This simulation demonstrates Java OOP concepts:");
+        System.out.println("• Classes and Objects");
+        System.out.println("• Inheritance");
+        System.out.println("• Method Overriding and Overloading");
+        System.out.println("• Encapsulation");
+        System.out.println("• Polymorphism");
+        System.out.println("• Constructor Overloading");
+    }
+    
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        Account account = null;
+        
+        displayWelcomeMessage();
+        
+        // Object instantiation
+        System.out.println("\n📝 ACCOUNT SETUP");
+        System.out.print("Enter account holder name: ");
+        String name = scanner.nextLine();
+        
+        System.out.println("\nSelect account type:");
+        System.out.println("1. Regular Account");
+        System.out.println("2. Savings Account");
+        System.out.println("3. Checking Account");
+        System.out.print("Choose (1-3): ");
+        
+        int accountType = scanner.nextInt();
+        System.out.print("Enter initial balance: $");
+        double initialBalance = scanner.nextDouble();
+        
+        // Demonstrating polymorphism - same reference type, different objects
+        switch (accountType) {
+            case 1:
+                account = new Account(name, initialBalance);
+                break;
+            case 2:
+                System.out.print("Enter interest rate (e.g., 0.02 for 2%): ");
+                double interestRate = scanner.nextDouble();
+                account = new SavingsAccount(name, initialBalance, interestRate);
+                break;
+            case 3:
+                System.out.print("Enter overdraft limit: $");
+                double overdraftLimit = scanner.nextDouble();
+                account = new CheckingAccount(name, initialBalance, overdraftLimit);
+                break;
+            default:
+                System.out.println("Invalid choice. Creating regular account.");
+                account = new Account(name, initialBalance);
+        }
+        
+        System.out.println("\n✅ Account created successfully!");
+        account.displayAccountInfo();
+        
+        // Main menu loop
+        while (true) {
+            System.out.println("\n💳 BANK OPERATIONS MENU");
+            System.out.println("========================");
+            System.out.println("1. Deposit Money");
+            System.out.println("2. Withdraw Money");
+            System.out.println("3. Check Balance");
+            System.out.println("4. View Account Information");
+            System.out.println("5. View Transaction History");
+            System.out.println("6. Update Account Holder Name");
+            
+            // Special options for different account types
+            if (account instanceof SavingsAccount) {
+                System.out.println("7. Add Monthly Interest");
+                System.out.println("8. Add Custom Interest");
+            }
+            
+            System.out.println("0. Exit");
+            System.out.print("\nChoose an option: ");
+            
+            int choice = scanner.nextInt();
+            
+            switch (choice) {
+                case 1:
+                    System.out.print("Enter deposit amount: $");
+                    double depositAmount = scanner.nextDouble();
+                    account.deposit(depositAmount);
+                    break;
+                    
+                case 2:
+                    System.out.print("Enter withdrawal amount: $");
+                    double withdrawAmount = scanner.nextDouble();
+                    account.withdraw(withdrawAmount); // Runtime polymorphism
+                    break;
+                    
+                case 3:
+                    System.out.println("💰 Current Balance: $" + account.formatAmount(account.getBalance()));
+                    break;
+                    
+                case 4:
+                    account.displayAccountInfo(); // Runtime polymorphism
+                    break;
+                    
+                case 5:
+                    account.displayTransactionHistory();
+                    break;
+                    
+                case 6:
+                    scanner.nextLine(); // Consume newline
+                    System.out.print("Enter new account holder name: ");
+                    String newName = scanner.nextLine();
+                    account.updateAccountHolder(newName);
+                    break;
+                    
+                case 7:
+                    if (account instanceof SavingsAccount) {
+                        ((SavingsAccount) account).addInterest();
+                    } else {
+                        System.out.println("❌ This option is only available for Savings Accounts");
+                    }
+                    break;
+                    
+                case 8:
+                    if (account instanceof SavingsAccount) {
+                        System.out.print("Enter custom interest rate (e.g., 0.03 for 3%): ");
+                        double customRate = scanner.nextDouble();
+                        ((SavingsAccount) account).addInterest(customRate); // Method overloading
+                    } else {
+                        System.out.println("❌ This option is only available for Savings Accounts");
+                    }
+                    break;
+                    
+                case 0:
+                    System.out.println("\n👋 Thank you for using Elevate Labs Bank Simulation!");
+                    System.out.println("🏦 Your session has ended successfully.");
+                    scanner.close();
+                    return;
+                    
+                default:
+                    System.out.println("❌ Invalid option. Please try again.");
+            }
+        }
+    }
+}
